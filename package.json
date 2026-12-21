@@ -1,0 +1,18 @@
+{
+  "name": "alarmenemy",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@astryxdesign/cli": "^0.4.3",
+    "@astryxdesign/core": "^0.7.29",
+    "@astryxdesign/theme-neutral": "^0.7.29",
+    "@stylexjs/stylex": "^0.19.2"
+  }
+}
