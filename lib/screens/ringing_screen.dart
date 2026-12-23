@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -14,34 +15,57 @@ class RingingScreen extends StatefulWidget {
   State<RingingScreen> createState() => _RingingScreenState();
 }
 
-class _RingingScreenState extends State<RingingScreen> {
+class _RingingScreenState extends State<RingingScreen>
+    with SingleTickerProviderStateMixin {
   int _snitchSeconds = 133;
+  int _liveSec = 14;
   Timer? _timer;
+  late AnimationController _orbitCtrl;
   bool _usePhotoProof = true;
   bool _disarmed = false;
   String _mathInput = '';
+  final Set<String> _primed = {'LIGHTS'};
 
   @override
   void initState() {
     super.initState();
+    _orbitCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 16),
+    )..repeat();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_snitchSeconds > 0 && !_disarmed) {
-        setState(() => _snitchSeconds--);
+      if (!_disarmed && _snitchSeconds % 2 == 0) {
+        SystemSound.play(SystemSoundType.alert);
+        HapticFeedback.heavyImpact();
       }
+      setState(() {
+        _liveSec = (_liveSec + 1) % 60;
+        if (_snitchSeconds > 0 && !_disarmed) _snitchSeconds--;
+      });
     });
   }
 
   @override
   void dispose() {
+    _orbitCtrl.dispose();
     _timer?.cancel();
     super.dispose();
   }
 
+  void _togglePrime(String key) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_primed.contains(key)) {
+        _primed.remove(key);
+      } else {
+        _primed.add(key);
+      }
+    });
+  }
+
   void _pressKey(String digit) {
     HapticFeedback.selectionClick();
-    if (_mathInput.length < 4) {
-      setState(() => _mathInput += digit);
-    }
+    if (_mathInput.length < 4) setState(() => _mathInput += digit);
   }
 
   void _clearMath() {
@@ -53,7 +77,18 @@ class _RingingScreenState extends State<RingingScreen> {
     HapticFeedback.heavyImpact();
     if (_mathInput == '357') {
       setState(() => _disarmed = true);
-      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: LuxuryTheme.bgElevated,
+          content: Text(
+            '357 OK! Alarm Disarmed',
+            style: TextStyle(color: LuxuryTheme.accentCyan),
+          ),
+        ),
+      );
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) Navigator.pop(context);
+      });
     } else {
       setState(() => _mathInput = 'ERR');
       Future.delayed(const Duration(milliseconds: 600), () {
@@ -72,390 +107,549 @@ class _RingingScreenState extends State<RingingScreen> {
   Widget build(BuildContext context) {
     final mins = (_snitchSeconds ~/ 60).toString().padLeft(2, '0');
     final secs = (_snitchSeconds % 60).toString().padLeft(2, '0');
+    final secStr = _liveSec.toString().padLeft(2, '0');
 
     return Scaffold(
       backgroundColor: LuxuryTheme.bgVoid,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            children: [
-              // Top Snitch Countdown & Exit
-              Row(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: _RingingGridPainter()),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+          children: [
+            // Top Edge-to-Edge Telemetry Bar
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: LuxuryTheme.borderSubtle, width: 1),
+                ),
+              ),
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
-                      width: 40,
-                      height: 40,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: LuxuryTheme.bgSurface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: LuxuryTheme.borderSubtle),
                       ),
                       child: const Icon(Icons.arrow_back,
-                          color: LuxuryTheme.textPrimary, size: 20),
+                          color: LuxuryTheme.textPrimary, size: 18),
+                    ),
+                  ),
+                  Text(
+                    'DAY 13 · LEG DAY  |  22°C FRESH',
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 10,
+                      color: LuxuryTheme.accentCyan,
                     ),
                   ),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: LuxuryTheme.accentCrimson.withValues(alpha: 0.15),
+                      color: LuxuryTheme.accentCyan.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: LuxuryTheme.accentCrimson),
+                      border: Border.all(
+                          color: LuxuryTheme.accentCyan.withValues(alpha: 0.4)),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(
-                            color: LuxuryTheme.accentCrimson,
-                            shape: BoxShape.circle,
-                          ),
-                        )
-                            .animate(onPlay: (c) => c.repeat(reverse: true))
-                            .fade(begin: 1.0, end: 0.3, duration: 600.ms),
-                        const SizedBox(width: 8),
-                        Text(
-                          _disarmed
-                              ? 'SNITCH DISARMED'
-                              : 'SNITCH IN $mins:$secs',
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: LuxuryTheme.accentCrimson,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      '12D',
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: LuxuryTheme.accentCyan,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: _snitchSeconds / 180,
-                backgroundColor: LuxuryTheme.bgElevated,
-                color: LuxuryTheme.accentCrimson,
-                minHeight: 3,
-              ),
-              const SizedBox(height: 18),
+            ),
+          ),
+            LinearProgressIndicator(
+              value: _snitchSeconds / 180,
+              backgroundColor: LuxuryTheme.bgElevated,
+              color: LuxuryTheme.accentCrimson,
+              minHeight: 3,
+            ),
 
-              // Clock Hero
-              Text(
-                '${widget.enemyName.toUpperCase()} IS WAKING YOU UP',
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: LuxuryTheme.accentCrimson,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '5:30 AM',
-                style: GoogleFonts.chakraPetch(
-                  fontSize: 40,
-                  fontWeight: FontWeight.w700,
-                  color: LuxuryTheme.textPrimary,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '100% ALARM STREAM · LOOP ACTIVE',
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 10,
-                  color: LuxuryTheme.textMuted,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 5S Voice Taunt Card
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: LuxuryTheme.bgSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: LuxuryTheme.accentCrimson.withValues(alpha: 0.5)),
-                ),
-                child: Row(
-                  children: [
-                    Row(
-                      children: List.generate(
-                        5,
-                        (i) => Container(
-                          width: 3,
-                          height: (10 + (i % 3) * 6).toDouble(),
-                          margin: const EdgeInsets.only(right: 3),
-                          color: LuxuryTheme.accentCrimson,
-                        )
-                            .animate(onPlay: (c) => c.repeat(reverse: true))
-                            .scaleY(
-                              begin: 0.4,
-                              end: 1.1,
-                              delay: (i * 80).ms,
-                              duration: 400.ms,
-                            ),
+            // Chrono-Horizon Reactor Stage (Multi-Ring Orbital Gauge)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: SizedBox(
+                width: 260,
+                height: 210,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _orbitCtrl,
+                      builder: (_, __) => CustomPaint(
+                        size: const Size(260, 190),
+                        painter: _ChronoHorizonPainter(_orbitCtrl.value),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${widget.enemyName.toUpperCase()} · ARMED',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 11,
+                          color: LuxuryTheme.accentCyan,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Text(
+                            '5:30',
+                            style: GoogleFonts.chakraPetch(
+                              fontSize: 68,
+                              fontWeight: FontWeight.w700,
+                              color: LuxuryTheme.textPrimary,
+                              height: 0.9,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '5S VOICE TAUNT',
+                                'AM',
                                 style: GoogleFonts.jetBrainsMono(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: LuxuryTheme.accentCrimson,
                                 ),
                               ),
                               Text(
-                                '0:03 / 0:05',
+                                ':$secStr',
                                 style: GoogleFonts.jetBrainsMono(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: LuxuryTheme.textMuted,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'SUNRISE 06:04 · ANANYA UP',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 10,
+                          color: LuxuryTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+            // Split-Rail: 11-Bar Voice Roast | Live Snitch Reactor
+            Container(
+              decoration: const BoxDecoration(
+                color: LuxuryTheme.bgSurface,
+                border: Border.symmetric(
+                  horizontal:
+                      BorderSide(color: LuxuryTheme.borderSubtle, width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          right: BorderSide(
+                              color: LuxuryTheme.borderSubtle, width: 1),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Row(
+                            children: List.generate(
+                              8,
+                              (i) => Container(
+                                width: 2.5,
+                                height: (10 + (i % 4) * 5).toDouble(),
+                                margin: const EdgeInsets.only(right: 2.5),
+                                color: LuxuryTheme.accentCrimson,
+                              )
+                                  .animate(
+                                      onPlay: (c) => c.repeat(reverse: true))
+                                  .scaleY(
+                                    begin: 0.3,
+                                    end: 1.0,
+                                    delay: (i * 60).ms,
+                                    duration: 400.ms,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '5S ROAST · 100%',
+                                  style: GoogleFonts.jetBrainsMono(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: LuxuryTheme.accentCrimson,
+                                  ),
+                                ),
+                                Text(
+                                  '"Wake up bro, leg day!"',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: LuxuryTheme.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      color: LuxuryTheme.accentCrimson.withValues(alpha: 0.12),
+                      child: Column(
+                        children: [
                           Text(
-                            '"Wake up bro, leg day starts in 10 mins!"',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
+                            'SNITCH',
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: LuxuryTheme.accentCrimson,
+                            ),
+                          ),
+                          Text(
+                            _disarmed ? 'SAFE' : '$mins:$secs',
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                               color: LuxuryTheme.textPrimary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
+            ),
+          ),
 
-              // Segmented Control
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: LuxuryTheme.bgSurface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: LuxuryTheme.borderSubtle),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _ModeTab(
-                        label: 'PHOTO PROOF',
-                        selected: _usePhotoProof,
-                        onTap: () => setState(() => _usePhotoProof = true),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: _ModeTab(
-                        label: 'MATH PUZZLE',
-                        selected: !_usePhotoProof,
-                        onTap: () => setState(() => _usePhotoProof = false),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Mode A or Mode B
-              Expanded(
-                child: _usePhotoProof
-                    ? Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: LuxuryTheme.bgSurface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: LuxuryTheme.borderSubtle),
+            // Freshness Ignition Rail
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'FRESHNESS IGNITION · TAP TO PRIME',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 10,
+                          color: LuxuryTheme.textMuted,
                         ),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Target: Toothbrush / Sink',
-                                  style: GoogleFonts.chakraPetch(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: LuxuryTheme.textPrimary,
-                                  ),
-                                ),
-                                Text(
-                                  'ML KIT READY',
-                                  style: GoogleFonts.jetBrainsMono(
-                                    fontSize: 10,
-                                    color: LuxuryTheme.accentCyan,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Expanded(
+                      ),
+                      Text(
+                        '${_primed.length} / 3',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 10,
+                          color: LuxuryTheme.accentCyan,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      for (final item in [
+                        ('LIGHTS', Icons.light_mode),
+                        ('WATER', Icons.water_drop),
+                        ('STAND', Icons.directions_run),
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                                right: item.$1 == 'STAND' ? 0 : 6),
+                            child: GestureDetector(
+                              onTap: () => _togglePrime(item.$1),
                               child: Container(
-                                width: double.infinity,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: LuxuryTheme.bgVoid,
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: _primed.contains(item.$1)
+                                      ? LuxuryTheme.accentCyan
+                                          .withValues(alpha: 0.15)
+                                      : LuxuryTheme.bgSurface,
+                                  borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                      color: LuxuryTheme.accentCyan
-                                          .withValues(alpha: 0.6)),
+                                    color: _primed.contains(item.$1)
+                                        ? LuxuryTheme.accentCyan
+                                        : LuxuryTheme.borderSubtle,
+                                  ),
                                 ),
-                                child: Column(
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(
-                                      Icons.center_focus_strong_rounded,
-                                      size: 48,
-                                      color: LuxuryTheme.accentCyan,
-                                    )
-                                        .animate(
-                                            onPlay: (c) =>
-                                                c.repeat(reverse: true))
-                                        .scale(
-                                          begin: const Offset(0.94, 0.94),
-                                          end: const Offset(1.06, 1.06),
-                                          duration: 700.ms,
-                                        ),
-                                    const SizedBox(height: 8),
+                                    Icon(
+                                      item.$2,
+                                      size: 14,
+                                      color: _primed.contains(item.$1)
+                                          ? LuxuryTheme.accentCyan
+                                          : LuxuryTheme.textMuted,
+                                    ),
+                                    const SizedBox(width: 4),
                                     Text(
-                                      'TOOTHBRUSH VERIFIED · 96%',
+                                      item.$1,
                                       style: GoogleFonts.jetBrainsMono(
-                                        fontSize: 11,
-                                        color: LuxuryTheme.accentCyan,
+                                        fontSize: 10,
+                                        color: _primed.contains(item.$1)
+                                            ? LuxuryTheme.accentCyan
+                                            : LuxuryTheme.textMuted,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: LuxuryTheme.accentCyan,
-                                  foregroundColor: LuxuryTheme.bgVoid,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                onPressed: _verifyPhoto,
-                                icon: const Icon(Icons.photo_camera, size: 18),
-                                label: Text(
-                                  'Verify Toothbrush Photo',
-                                  style: GoogleFonts.inter(
-                                      fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      )
-                    : Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: LuxuryTheme.bgSurface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: LuxuryTheme.borderSubtle),
-                        ),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: LuxuryTheme.bgVoid,
-                                borderRadius: BorderRadius.circular(8),
-                                border:
-                                    Border.all(color: LuxuryTheme.borderSubtle),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '47 × 8 − 19',
-                                    style: GoogleFonts.jetBrainsMono(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w700,
-                                      color: LuxuryTheme.textPrimary,
-                                    ),
-                                  ),
-                                  Text(
-                                    _mathInput.isEmpty ? '_' : _mathInput,
-                                    style: GoogleFonts.jetBrainsMono(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w700,
-                                      color: LuxuryTheme.accentCyan,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Expanded(
-                              child: GridView.count(
-                                crossAxisCount: 3,
-                                childAspectRatio: 2.1,
-                                mainAxisSpacing: 6,
-                                crossAxisSpacing: 6,
-                                physics: const NeverScrollableScrollPhysics(),
-                                children: [
-                                  for (final d in [
-                                    '1',
-                                    '2',
-                                    '3',
-                                    '4',
-                                    '5',
-                                    '6',
-                                    '7',
-                                    '8',
-                                    '9'
-                                  ])
-                                    _KeyBtn(d, () => _pressKey(d)),
-                                  _KeyBtn('CLR', _clearMath, muted: true),
-                                  _KeyBtn('0', () => _pressKey('0')),
-                                  _KeyBtn('OK', _submitMath, primary: true),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'DRAW-OVER-LOCK-SCREEN ACTIVE · CANNOT SNOOZE',
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 10,
-                  color: LuxuryTheme.textMuted,
+            ),
+          ),
+
+            // Segmented Switcher + Dismiss HUD
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: LuxuryTheme.bgSurface,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: LuxuryTheme.borderSubtle),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _ModeTab(
+                              label: 'PHOTO PROOF HUD',
+                              selected: _usePhotoProof,
+                              onTap: () =>
+                                  setState(() => _usePhotoProof = true),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: _ModeTab(
+                              label: 'MATH KEYPAD',
+                              selected: !_usePhotoProof,
+                              onTap: () =>
+                                  setState(() => _usePhotoProof = false),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: _usePhotoProof
+                          ? Column(
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  height: 92,
+                                  decoration: BoxDecoration(
+                                    color: LuxuryTheme.bgSurface,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                        color: LuxuryTheme.accentCyan
+                                            .withValues(alpha: 0.6)),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.center_focus_strong_rounded,
+                                        size: 32,
+                                        color: LuxuryTheme.accentCyan,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        'TOOTHBRUSH · 96% ML MATCH',
+                                        style: GoogleFonts.jetBrainsMono(
+                                          fontSize: 11,
+                                          color: LuxuryTheme.accentCyan,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Spacer(),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 48,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: LuxuryTheme.accentCyan,
+                                      foregroundColor: LuxuryTheme.bgVoid,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    onPressed: _verifyPhoto,
+                                    icon: const Icon(Icons.photo_camera,
+                                        size: 18),
+                                    label: Text(
+                                      'Verify & Claim Day 13',
+                                      style: GoogleFonts.inter(
+                                          fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: LuxuryTheme.bgSurface,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                        color: LuxuryTheme.borderSubtle),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '47 × 8 − 19',
+                                        style: GoogleFonts.jetBrainsMono(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w700,
+                                          color: LuxuryTheme.textPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        _mathInput.isEmpty ? '_' : _mathInput,
+                                        style: GoogleFonts.jetBrainsMono(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w700,
+                                          color: LuxuryTheme.accentCyan,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      for (final row in [
+                                        ['1', '2', '3'],
+                                        ['4', '5', '6'],
+                                        ['7', '8', '9'],
+                                        ['CLR', '0', 'OK'],
+                                      ])
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(bottom: 6),
+                                            child: Row(
+                                              children: [
+                                                for (final k in row)
+                                                  Expanded(
+                                                    child: Padding(
+                                                      padding: EdgeInsets.only(
+                                                          right: k == row.last ? 0 : 6),
+                                                      child: _KeyBtn(
+                                                        k,
+                                                        k == 'CLR'
+                                                            ? _clearMath
+                                                            : (k == 'OK'
+                                                                ? _submitMath
+                                                                : () => _pressKey(k)),
+                                                        muted: k == 'CLR',
+                                                        primary: k == 'OK',
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+        ],
       ),
     );
   }
+}
+
+class _RingingGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF2C2C32).withValues(alpha: 0.25)
+      ..strokeWidth = 1;
+    const step = 24.0;
+    for (double x = 0; x <= size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (double y = 0; y <= size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _ModeTab extends StatelessWidget {
@@ -486,7 +680,7 @@ class _ModeTab extends StatelessWidget {
         child: Text(
           label,
           style: GoogleFonts.jetBrainsMono(
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: FontWeight.w700,
             color: selected ? LuxuryTheme.bgVoid : LuxuryTheme.textMuted,
           ),
@@ -526,10 +720,66 @@ class _KeyBtn extends StatelessWidget {
       child: Text(
         label,
         style: GoogleFonts.jetBrainsMono(
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
       ),
     );
   }
+}
+
+class _ChronoHorizonPainter extends CustomPainter {
+  _ChronoHorizonPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final angle = t * 2 * math.pi;
+
+    // Outer Phosphor Lime orbital arc
+    final outerPaint = Paint()
+      ..color = LuxuryTheme.accentCyan
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: 88),
+      angle,
+      math.pi * 0.5,
+      false,
+      outerPaint,
+    );
+
+    // Inner counter-rotating Signal Vermilion ring
+    final innerPaint = Paint()
+      ..color = LuxuryTheme.accentCrimson.withValues(alpha: 0.75)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: 74),
+      -angle * 1.4,
+      math.pi * 0.65,
+      false,
+      innerPaint,
+    );
+
+    // Breathing Dawn Horizon Arc
+    final horizonPaint = Paint()
+      ..color = LuxuryTheme.accentCyan.withValues(alpha: 0.4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: 82),
+      math.pi * 1.1,
+      math.pi * 0.8,
+      false,
+      horizonPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChronoHorizonPainter oldDelegate) =>
+      oldDelegate.t != t;
 }
