@@ -7,6 +7,8 @@ create table if not exists public.users (
   invite_code text unique not null,
   fcm_token text,
   is_pro boolean not null default false,
+  wake_streak int not null default 0,
+  snitch_count int not null default 0,
   created_at timestamptz not null default now()
 );
 
