@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/luxury_theme.dart';
 import 'composer_screen.dart';
+import '../widgets/rooster_mascot.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -49,21 +50,27 @@ class _FeedScreenState extends State<FeedScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: LuxuryTheme.accentCrimson,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'SNITCHED 💀',
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: LuxuryTheme.bgVoid,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: LuxuryTheme.accentCrimson,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'SNITCHED 💀',
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: LuxuryTheme.bgVoid,
+                          ),
+                        ),
                       ),
-                    ),
+                      const RoosterMascot(mood: RoosterMood.snitched, size: 44),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   Text(
