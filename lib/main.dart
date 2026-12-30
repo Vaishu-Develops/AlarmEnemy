@@ -10,6 +10,7 @@ import 'screens/composer_screen.dart';
 import 'screens/ringing_screen.dart';
 import 'screens/pro_screen.dart';
 import 'screens/feed_screen.dart';
+import 'widgets/rooster_mascot.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -155,24 +156,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: LuxuryTheme.bgElevated,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: LuxuryTheme.borderSubtle),
-                      ),
-                      child: Text(
-                        'AE',
-                        style: GoogleFonts.chakraPetch(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: LuxuryTheme.accentCyan,
-                        ),
-                      ),
-                    ),
+                    const RoosterMascot(mood: RoosterMood.idle, size: 38),
                     const SizedBox(width: 12),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
