@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 import '../theme/luxury_theme.dart';
 
 class RingingScreen extends StatefulWidget {
@@ -21,6 +24,7 @@ class _RingingScreenState extends State<RingingScreen>
   int _liveSec = 14;
   Timer? _timer;
   late AnimationController _orbitCtrl;
+  final _player = AudioPlayer();
   bool _usePhotoProof = true;
   bool _disarmed = false;
   String _mathInput = '';
@@ -33,9 +37,9 @@ class _RingingScreenState extends State<RingingScreen>
       vsync: this,
       duration: const Duration(seconds: 16),
     )..repeat();
+    _startAlarmAudio();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!_disarmed && _snitchSeconds % 2 == 0) {
-        SystemSound.play(SystemSoundType.alert);
         HapticFeedback.heavyImpact();
       }
       setState(() {
@@ -45,8 +49,25 @@ class _RingingScreenState extends State<RingingScreen>
     });
   }
 
+  Future<void> _startAlarmAudio() async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final taunt = File('${dir.path}/voice_taunt.m4a');
+      if (await taunt.exists()) {
+        await _player.setFilePath(taunt.path);
+      } else {
+        await _player.setAsset('assets/audio/siren.wav');
+      }
+      await _player.setLoopMode(LoopMode.one);
+      await _player.setVolume(1.0);
+      await _player.play();
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
+    _player.stop();
+    _player.dispose();
     _orbitCtrl.dispose();
     _timer?.cancel();
     super.dispose();
@@ -174,7 +195,6 @@ class _RingingScreenState extends State<RingingScreen>
                 ],
               ),
             ),
-          ),
             LinearProgressIndicator(
               value: _snitchSeconds / 180,
               backgroundColor: LuxuryTheme.bgElevated,
@@ -363,7 +383,6 @@ class _RingingScreenState extends State<RingingScreen>
                 ],
               ),
             ),
-          ),
 
             // Freshness Ignition Rail
             Padding(
@@ -449,7 +468,6 @@ class _RingingScreenState extends State<RingingScreen>
                 ],
               ),
             ),
-          ),
 
             // Segmented Switcher + Dismiss HUD
             Expanded(
@@ -627,9 +645,9 @@ class _RingingScreenState extends State<RingingScreen>
           ],
         ),
       ),
-        ],
-      ),
-    );
+    ],
+  ),
+);
   }
 }
 
