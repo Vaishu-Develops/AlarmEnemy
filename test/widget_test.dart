@@ -1,30 +1,48 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:alarm_enemy/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('AlarmEnemy core journey smoke test', (WidgetTester tester) async {
+    await tester.pumpWidget(const AlarmEnemyApp());
+    await tester.pump(const Duration(milliseconds: 400));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // 1. Verify Home Dashboard
+    expect(find.text('AlarmEnemy'), findsOneWidget);
+    expect(find.text('5:30 AM'), findsOneWidget);
+    expect(find.text('TEST RING'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    // 2. Switch to ENEMIES tab
+    await tester.tap(find.text('ENEMIES'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Enemy Pairing'), findsOneWidget);
+
+    // 3. Switch to FEED tab
+    await tester.tap(find.text('FEED'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Proof & Snitch Feed'), findsOneWidget);
+
+    // 4. Switch to PRO tab
+    await tester.tap(find.text('PRO'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('ALARMENEMY // PRO'), findsOneWidget);
+
+    // 5. Return to ALARMS tab and open TEST RING
+    await tester.tap(find.text('ALARMS'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('TEST RING'));
     await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('PHOTO PROOF HUD'), findsOneWidget);
+    expect(find.text('MATH KEYPAD'), findsOneWidget);
+
+    // 6. Switch to MATH KEYPAD and enter 357 + OK
+    await tester.tap(find.text('MATH KEYPAD'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('3'));
+    await tester.tap(find.text('5'));
+    await tester.tap(find.text('7'));
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(milliseconds: 600));
   });
 }
