@@ -27,11 +27,9 @@ class _ProScreenState extends State<ProScreen> {
           ),
         ),
       ),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        children: [
             Text(
               'NEVER SLEEP THROUGH AGAIN',
               style: GoogleFonts.spaceGrotesk(
@@ -57,7 +55,7 @@ class _ProScreenState extends State<ProScreen> {
               title: 'UNLIMITED ENEMIES',
               subtitle: 'Pair with roommates, gym buddies, and partners.',
             ),
-            const Spacer(),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
@@ -119,8 +117,7 @@ class _ProScreenState extends State<ProScreen> {
                 ),
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
