@@ -1,0 +1,14 @@
+<journey name="AlarmEnemy Core Flow">
+   <description>Verify Dashboard, Set Enemy Alarm, Ringing Screen (Photo Proof &amp; Math Keypad), and Snitch Feed.</description>
+   <actions>
+      <action>Verify that the Home Dashboard is visible with AlarmEnemy header and 5:30 AM alarm card</action>
+      <action>Tap "Set Enemy Alarm" button</action>
+      <action>Verify that "Arm Enemy Alarm" screen is visible with Target Enemy and Wake-Up Time</action>
+      <action>Tap Back button to return to Home Dashboard</action>
+      <action>Tap "TEST RING" button</action>
+      <action>Verify that Ringing Screen is visible with 5:30 AM clock and PHOTO PROOF HUD</action>
+      <action>Tap "MATH KEYPAD" tab and verify math puzzle is visible</action>
+      <action>Enter 357 and tap OK to dismiss alarm</action>
+      <action>Tap "FEED" tab and verify Proof &amp; Snitch Feed is visible</action>
+   </actions>
+</journey>
