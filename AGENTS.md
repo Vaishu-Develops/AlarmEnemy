@@ -1,3 +1,4 @@
+
 # Agent Guidelines: AlarmEnemy
 
 This repository uses **Impeccable** (design checks), **Genjutsu** (`https://genjutsu.athevon.dev/`), **Astryx / StyleX** (`@astryxdesign/core`, `@stylexjs/stylex`), and open-source UI patterns from **Bencho** (`https://bencho.dev/blocks`) and **ThreeUI** (`https://threeui.com/browse?sort=recent`).
@@ -11,3 +12,4 @@ This repository uses **Impeccable** (design checks), **Genjutsu** (`https://genj
 - Keep Flutter widgets modular; separate alarm/audio services from UI.
 - Never hardcode API keys or Supabase service-role secrets in client code.
 - Run `npx impeccable doctor --json` after UI/design changes to verify design rules.
+- **Play Store Compliance:** Never use `CALL_PHONE` for silent background dialing or external payment links for Pro subscriptions (always use Google Play Billing + FCM Snitch).
