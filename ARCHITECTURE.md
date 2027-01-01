@@ -34,3 +34,13 @@
   - Use `const` constructors everywhere.
   - Wrap pulsing Rive/Shader alarm rings in `RepaintBoundary` so the 60fps glow doesn't force full-screen repaints.
   - Dispose `CameraController` and `AudioPlayer` immediately on dismiss to prevent memory leaks.
+
+## 6. Google Play Store Compliance (Zero-Rejection Rules)
+1. **Exact Alarms & Full-Screen Intent:** Declare **"Alarm / Clock"** as the core app category in Play Console to justify `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` and `USE_FULL_SCREEN_INTENT` (Android 14+).
+2. **Auto-Call Snitch:** **NEVER** request `CALL_PHONE` or attempt silent background dialing (Play Store rejects non-dialer apps). Implement Snitch via high-priority FCM push/ring notification to the Enemy's device (or explicit `tel:` intent on user tap).
+3. **In-App Subscriptions:** All Pro plans (`₹79/mo`, `₹299/yr`) **MUST** use **Google Play Billing** (which supports UPI in India). Never use external payment gateways or webviews inside the app.
+4. **Data Safety & Permissions:** Explicitly disclose Camera (on-device Photo Proof) and Microphone (5s Voice Taunts) in Play Console Data Safety.
+
+## 7. Cost-Efficiency & Scaling
+- **On-Device AI:** Photo Proof uses `google_mlkit_image_labeling` locally (₹0 cloud inference cost).
+- **Storage Hygiene:** Delete `.m4a` voice taunt files from Supabase Storage immediately after `status = 'dismissed'` to keep storage near zero.
